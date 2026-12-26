@@ -1,0 +1,10 @@
+dependencies:
+  idf: ">=6.0"
+  # Apache-2.0 - RMT driver for the onboard WS2812 RGB LED
+  espressif/led_strip: "^3.0.0"
+  # Apache-2.0 - TensorFlow Lite Micro + ESP-NN optimised int8 kernels for ESP32-S3
+  espressif/esp-tflite-micro: "*"
+  # Apache-2.0 - ESP-NN int8 kernels, called directly by the streaming embedding engine
+  espressif/esp-nn: "^1.5.0"
+  # Apache-2.0 - optimised FFT for the log-mel front-end
+  espressif/esp-dsp: "*"

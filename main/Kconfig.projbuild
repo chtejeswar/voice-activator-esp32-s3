@@ -1,0 +1,128 @@
+menu "Voice Activator (SIH26172)"
+
+    choice VA_APP_MODE
+        prompt "Firmware mode"
+        default VA_MODE_NORMAL
+        help
+            NORMAL   : full wake-word + command + LED pipeline.
+            MIC_TEST : print microphone level / peak / DC every 500 ms (Phase 3).
+            LED_TEST : cycle RGB LED and LED1..LED3 (Phase 1/6), incl. GPIO48/38 probe.
+        config VA_MODE_NORMAL
+            bool "Normal (voice activator)"
+        config VA_MODE_MIC_TEST
+            bool "Microphone test"
+        config VA_MODE_LED_TEST
+            bool "LED test"
+        config VA_MODE_RECORD
+            bool "Record training clips (tools/record_commands.py, native USB port)"
+    endchoice
+
+    menu "Board pins"
+        config VA_MIC_SD_GPIO
+            int "INMP441 SD (data) GPIO"
+            default 4
+        config VA_MIC_SCK_GPIO
+            int "INMP441 SCK (bit clock) GPIO"
+            default 5
+        config VA_MIC_WS_GPIO
+            int "INMP441 WS (word select) GPIO"
+            default 6
+        config VA_RGB_LED_GPIO
+            int "Onboard WS2812 RGB LED GPIO (-1 = none)"
+            default 48
+            help
+                48 on DevKitC-1 v1.0 and most YD-ESP32-S3 style clones, 38 on DevKitC-1 v1.1.
+                Confirm with LED_TEST mode. Some clones need the "RGB" solder jumper bridged.
+        config VA_LED1_GPIO
+            int "LED 1 GPIO (-1 = not fitted)"
+            default 15
+        config VA_LED2_GPIO
+            int "LED 2 GPIO (-1 = not fitted)"
+            default 16
+        config VA_LED3_GPIO
+            int "LED 3 GPIO (-1 = not fitted)"
+            default 17
+        config VA_LED_ACTIVE_HIGH
+            bool "Individual LEDs are active-high (GPIO -> resistor -> LED -> GND)"
+            default y
+        config VA_RGB_BRIGHTNESS
+            int "RGB LED brightness (1-255)"
+            range 1 255
+            default 40
+    endmenu
+
+    menu "Audio"
+        choice VA_MIC_FORMAT
+            prompt "I2S frame format"
+            default VA_MIC_FORMAT_MSB
+            help
+                MSB-justified samples the data line one bit earlier than Philips.
+                On this board + INMP441, Philips mode was measured to read every
+                sample one bit late (sign bit appeared in the previous slot).
+            config VA_MIC_FORMAT_MSB
+                bool "MSB-justified (measured correct on this hardware)"
+            config VA_MIC_FORMAT_PHILIPS
+                bool "Philips (standard I2S)"
+        endchoice
+        config VA_MIC_RIGHT_SLOT
+            bool "Read the RIGHT I2S slot (only if L/R is tied to 3V3, or MIC_TEST shows no response)"
+            default n
+        config VA_MIC_GAIN
+            int "Digital microphone gain (x)"
+            range 1 256
+            default 2
+            help
+                INMP441 is -26 dBFS at 94 dB SPL, so normal speech is very quiet.
+                Speech at ~30-50 cm should read roughly -35..-20 dBFS in MIC_TEST mode.
+    endmenu
+
+    menu "Wake word / commands"
+        config VA_WAKE_THRESHOLD_PCT
+            int "Hello ESP detection threshold (percent)"
+            range 1 99
+            default 50
+        config VA_WAKE_REFRACTORY_MS
+            int "Ignore further wake detections for (ms)"
+            default 1500
+        config VA_CMD_THRESHOLD_PCT
+            int "Command acceptance threshold (percent)"
+            range 1 99
+            default 60
+        config VA_CMD_TIMEOUT_MS
+            int "Command listening timeout (ms)"
+            default 5000
+        config VA_CMD_END_SILENCE_MS
+            int "Silence that ends a spoken command (ms)"
+            default 240
+    endmenu
+
+    menu "Efficiency"
+        config VA_VAD_GATING
+            bool "Run the embedding network only when speech energy is present"
+            default y
+            help
+                Disable to run inference continuously (reference/accuracy mode).
+        config VA_VAD_MARGIN_DB
+            int "Speech threshold above tracked noise floor (dB)"
+            default 10
+        config VA_VAD_MIN_DBFS
+            int "Absolute minimum speech level (dBFS, negative)"
+            default -45
+        config VA_VAD_HANGOVER_MS
+            int "Keep inference running after speech stops (ms)"
+            default 1300
+        config VA_VAD_PREROLL_CHUNKS
+            int "Embeddings recomputed from before speech onset (80 ms each)"
+            range 0 10
+            default 6
+        config VA_BG_REFRESH_CHUNKS
+            int "Refresh background embedding every N idle chunks (0 = never)"
+            default 125
+            help
+                Each refresh is one full embedding (10 streaming steps), so this is
+                the main idle CPU cost. 125 chunks = 10 s.
+        config VA_STATS_INTERVAL_S
+            int "Print CPU / RAM statistics every N seconds (0 = off)"
+            default 10
+    endmenu
+endmenu

@@ -1,0 +1,35 @@
+# ---- Target: ESP32-S3 N16R8 (16 MB QIO flash, 8 MB octal PSRAM) ----
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+# Octal PSRAM (the "R8" part). Uses GPIO35/36/37 internally - never use those pins.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+# Keep small/latency-critical allocations in internal SRAM
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
+
+# ---- CPU ----
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# ---- FreeRTOS: 1 ms tick + run-time stats for CPU utilisation measurement ----
+CONFIG_FREERTOS_HZ=1000
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y
+
+# ---- Compiler: optimise for speed (inference-heavy firmware) ----
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# ---- Partitions: 4 MB app (models are embedded in the image) ----
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# ---- Main task stack (model loading happens in app_main) ----
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# ---- Logging ----
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
